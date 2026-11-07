@@ -91,6 +91,17 @@ test('reviews: a new positive review posts to #reviews once, with tags and messa
   assert.doesNotMatch(JSON.stringify(body), /SecretBuyer42/);
 });
 
+test('reviews: the new reviewRating / reviewTags names work without the old feedback ones', async () => {
+  const { announceReviews } = await load('alerts.js');
+  const e = env();
+  await announceReviews(e, []);
+  await announceReviews(e, [order('c', { reviewRating: 'Negative', reviewTags: ['NotAsDescribed'], reviewMessage: 'Wrong levels' })]);
+  assert.equal(posts.length, 1);
+  assert.equal(posts[0].body.content, '@here');
+  assert.equal(posts[0].body.embeds[0].fields.find((f) => f.name === 'Tags').value, 'Not As Described');
+  assert.deepEqual(await e.STATE.get('reviews', 'json'), { c: 'Negative' });
+});
+
 test('reviews: a negative review pings @here', async () => {
   const { announceReviews } = await load('alerts.js');
   const e = env();
@@ -521,20 +532,28 @@ test('request log: counts per source in 5-minute blocks, shown before each rate-
 
   await noteRateLimit(e, 'orders', 'worker', 120);
   const h = await health(e, []);
-  assert.deepEqual(h.rateLimits[0].before.m15, { worker: 3, LegionPC: 12 });
+  // health() adds the routine order check back: one per 5-minute block (3 in 15 min, 12 in an hour).
+  assert.deepEqual(h.rateLimits[0].before.m15, { worker: 3 + 3, LegionPC: 12 });
   assert.equal(h.rateLimits[0].retryAfter, 120);
-  assert.deepEqual(h.calls.lastHour, { worker: 4, LegionPC: 12 });
+  assert.deepEqual(h.calls.lastHour, { worker: 4 + 12, LegionPC: 12 });
 });
 
-test('request log: each run logs the Worker\'s own requests', async () => {
+test('request log: a run logs only the Worker\'s requests beyond the routine order check', async () => {
   const { runAlerts } = await load('alerts.js');
   const e = env();
   tokenReply = { status: 200, body: { accessToken: 'tok-1', expiresIn: 900 } };
   await e.STATE.put('orderHistory', JSON.stringify({ at: 'x', orders: [], complete: true, rebuiltDay: '2999-01-01' }));
-  await runAlerts(e);
+  const before = eldoradoCalls;
+  await runAlerts(e); // login + orders + offers
   const log = await e.STATE.get('callLog', 'json');
   const total = Object.values(log).reduce((s, b) => s + (b.worker || 0), 0);
-  assert.equal(total, eldoradoCalls);
+  assert.equal(total, eldoradoCalls - before - 1);
+
+  // 2026-11-07: a plain run (just the order check) writes no log, to stay inside KV's 1,000 writes a day.
+  const plain = eldoradoCalls;
+  await runAlerts(e);
+  assert.equal(eldoradoCalls - plain, 1);
+  assert.deepEqual(await e.STATE.get('callLog', 'json'), log);
 });
 
 test('rate limit: a Retry-After longer than 15 minutes makes the pause longer', async () => {

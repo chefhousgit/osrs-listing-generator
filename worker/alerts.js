@@ -311,18 +311,24 @@ export async function crawlHistory(env, token, firstPage, local) {
 }
 
 // ---------- reviews ----------
-// Buyer reviews come on the order (review.feedbackRating Positive / Negative / Unrated), often days
+// Buyer reviews come on the order (review.reviewRating Positive / Negative / Unrated), often days
 // after the sale, so the latest 50 orders are checked every run. KV "reviews" remembers each order's
 // rating; the first run only records what's there. No buyer names are posted.
+// Eldorado is renaming feedbackRating / feedbackTags to reviewRating / reviewTags (2026-11): both
+// are read until the old names are gone.
 const prettyTag = (tag) => ({ GGWP: 'GG WP', GOAT: 'GOAT', TOAD: 'TOAD' }[tag] || tag.replace(/([a-z])([A-Z])/g, '$1 $2'));
+const reviewRating = (r) => (r && (r.reviewRating || r.feedbackRating)) || null;
+const reviewTags = (r) => (r && (r.reviewTags || r.feedbackTags)) || [];
 
 export function reviewEmbed(order, before) {
   const r = order.review;
-  const negative = r.feedbackRating === 'Negative';
-  const heading = before ? `Review changed (${before} → ${r.feedbackRating})` : (negative ? '👎 Negative review' : '👍 Positive review');
+  const rating = reviewRating(r);
+  const tags = reviewTags(r);
+  const negative = rating === 'Negative';
+  const heading = before ? `Review changed (${before} → ${rating})` : (negative ? '👎 Negative review' : '👍 Positive review');
   const embed = orderEmbed(order, heading, negative ? COLORS.negative : COLORS.positive);
   embed.fields = embed.fields.filter((f) => f.name !== 'Status');
-  if (r.feedbackTags && r.feedbackTags.length) embed.fields.splice(1, 0, { name: 'Tags', value: r.feedbackTags.map(prettyTag).join(', '), inline: true });
+  if (tags.length) embed.fields.splice(1, 0, { name: 'Tags', value: tags.map(prettyTag).join(', '), inline: true });
   if (r.reviewMessage) embed.description = (r.isReviewMessageVisible === false ? '(hidden on Eldorado) ' : '') + '“' + r.reviewMessage.slice(0, 1500) + '”';
   embed.timestamp = new Date().toISOString();
   return embed;
@@ -333,7 +339,7 @@ export async function announceReviews(env, orders) {
   const next = Object.assign({}, seen || {});
   let changed = !seen;
   for (const order of orders.slice().reverse()) { // oldest first
-    const rating = order.review && order.review.feedbackRating;
+    const rating = reviewRating(order.review);
     if (!rating || rating === 'Unrated' || next[order.id] === rating) continue;
     if (seen) {
       await post(reviewsHook(env), {
@@ -532,13 +538,22 @@ function credentialDaysLeft(env) {
 // ---------- entry point ----------
 // forceSummary: send the summary now (used by the manual test route). Each run logs how many
 // Eldorado requests it made (callLog), so rate-limit hits can be matched against the traffic.
+// KV's free tier allows 1,000 writes a day, and logging every run's one order check took 288 of them
+// (2026-11-07: the 50% warning). Only the requests beyond that routine check are logged; health()
+// adds the routine one back, one per 5-minute block.
+const ROUTINE_CALLS = 1;
 export async function runAlerts(env, opts = {}) {
   try {
     return await runChecks(env, opts);
   } finally {
     const n = takeCalls();
-    if (n) await logCalls(env, 'worker', n).catch(() => {});
+    if (n > ROUTINE_CALLS) await logCalls(env, 'worker', n - ROUTINE_CALLS).catch(() => {});
   }
+}
+
+// The Worker's counts with its routine order check added back (one per 5-minute block in `minutes`).
+export function withRoutine(counts, minutes) {
+  return { ...counts, worker: (counts.worker || 0) + Math.round(minutes / 5) * ROUTINE_CALLS };
 }
 
 async function runChecks(env, { forceSummary = false } = {}) {
@@ -657,7 +672,7 @@ export async function health(env, backups) {
   const now = new Date().toISOString();
   const hits = ((await env.STATE.get('rateLimits', 'json')) || []).map((h) => ({
     ...h,
-    before: { m5: callsBefore(log, h.at, 5), m15: callsBefore(log, h.at, 15), m60: callsBefore(log, h.at, 60) }
+    before: { m5: withRoutine(callsBefore(log, h.at, 5), 5), m15: withRoutine(callsBefore(log, h.at, 15), 15), m60: withRoutine(callsBefore(log, h.at, 60), 60) }
   }));
   const history = await env.STATE.get('orderHistory', 'json');
   const crawl = await env.STATE.get('historyCrawl', 'json');
@@ -671,7 +686,7 @@ export async function health(env, backups) {
     channels: CHANNELS.map((c) => ({ name: c.name, set: Boolean(env[c.key] || (c.alt && env[c.alt])), secret: c.key, fallback: c.fallback || null })),
     cooldown: await cooldown(env),
     rateLimits: hits,
-    calls: { lastHour: callsBefore(log, now, 60), last24h: callsBefore(log, now, 24 * 60) },
+    calls: { lastHour: withRoutine(callsBefore(log, now, 60), 60), last24h: withRoutine(callsBefore(log, now, 24 * 60), 24 * 60) },
     history: { orders: history ? history.orders.length : 0, at: history ? history.at : null, readingNow: crawl ? crawl.orders.length : null, max: HISTORY_MAX },
     backups
   };
@@ -727,7 +742,7 @@ export async function sendTests(env, only) {
     sent.push(env.DISCORD_WEBHOOK_PRICE_DROPS ? 'price-drops' : 'price-drops (fallback: DISCORD_WEBHOOK_PRICE_DROPS not set)');
   }
   if (want('reviews') && reviewsHook(env)) {
-    const review = { feedbackRating: 'Positive', feedbackTags: ['FastDelivery', 'AsDescribed'], reviewMessage: 'Smooth handover, thanks!', isReviewMessageVisible: true };
+    const review = { reviewRating: 'Positive', reviewTags: ['FastDelivery', 'AsDescribed'], reviewMessage: 'Smooth handover, thanks!', isReviewMessageVisible: true };
     await post(reviewsHook(env), { content: 'Test message, ignore (a negative review pings @here).', embeds: [reviewEmbed({ ...sample, review }, null)] });
     sent.push(env.DISCORD_WEBHOOK_REVIEWS ? 'reviews' : 'reviews (to #sales: DISCORD_WEBHOOK_REVIEWS not set)');
   }
