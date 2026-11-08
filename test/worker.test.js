@@ -361,8 +361,8 @@ test('expiring: active offers within 2 days post to #expiring once each', async 
 test('expiring: a renewed offer (new expiry date) is announced again', async () => {
   const { warnExpiring } = await load('alerts.js');
   const e = env({ DISCORD_WEBHOOK_EXPIRING: 'https://discord.test/expiring' });
-  await warnExpiring(e, [offerExpiring('a', 1)]);
-  await warnExpiring(e, [offerExpiring('a', 1.9)]);
+  await warnExpiring(e, [offerExpiring('a', 0.5)]);
+  await warnExpiring(e, [offerExpiring('a', 1.9)]); // over a day later, so always a different date
   assert.equal(posts.length, 2);
 });
 

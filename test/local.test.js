@@ -204,7 +204,7 @@ test('reviews page: positive rate, tags, by type; unreviewed and canceled sales 
   });
   const fake = createFakeEldorado({ orders: [
     sale('1', { feedbackRating: 'Positive', feedbackTags: ['FastDelivery'], reviewMessage: 'nice', isReviewMessageVisible: true, wasInitialRatingPositive: true }),
-    sale('2', { feedbackRating: 'Negative', feedbackTags: ['FastDelivery', 'Rude'], reviewMessage: '', isReviewMessageVisible: true, wasInitialRatingPositive: true }),
+    sale('2', { reviewRating: 'Negative', reviewTags: ['FastDelivery', 'Rude'], reviewMessage: '', isReviewMessageVisible: true, wasInitialRatingPositive: true }),
     sale('3', { feedbackRating: 'Unrated', feedbackTags: null, reviewMessage: null, isReviewMessageVisible: true }),
     sale('4', { feedbackRating: 'Negative', feedbackTags: [], reviewMessage: 'x', isReviewMessageVisible: true }, { state: { state: 'Canceled' } })
   ] }).install();

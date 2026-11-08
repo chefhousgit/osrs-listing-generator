@@ -562,18 +562,21 @@ function historyEntry(o) {
   const type = attr('osrs-account-type');
   const bracket = attr('osrs-total-level');
   const r = o.review;
+  // Eldorado is renaming feedbackRating / feedbackTags to reviewRating / reviewTags (2026-11):
+  // both are read until the old names are gone.
+  const rating = r && (r.reviewRating || r.feedbackRating);
   return {
     ...summarizeOrder(o),
     type: type ? (type.values || [])[0] || type.id : null,
     bracket: bracket ? (bracket.values || [])[0] || bracket.id : null,
-    // Buyer feedback (no buyer name): rating Positive / Negative, null when not reviewed yet.
-    review: r && r.feedbackRating && r.feedbackRating !== 'Unrated'
+    // Buyer review (no buyer name): rating Positive / Negative, null when not reviewed yet.
+    review: rating && rating !== 'Unrated'
       ? {
-          rating: r.feedbackRating,
-          tags: r.feedbackTags || [],
+          rating,
+          tags: r.reviewTags || r.feedbackTags || [],
           message: r.reviewMessage || '',
           hidden: r.isReviewMessageVisible === false,
-          changed: typeof r.wasInitialRatingPositive === 'boolean' && r.wasInitialRatingPositive !== (r.feedbackRating === 'Positive')
+          changed: typeof r.wasInitialRatingPositive === 'boolean' && r.wasInitialRatingPositive !== (rating === 'Positive')
         }
       : null
   };
