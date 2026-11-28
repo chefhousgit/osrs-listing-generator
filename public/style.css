@@ -2225,6 +2225,8 @@ html, body {
 .acc-row { cursor: pointer; }
 .acc-row:hover, .acc-row.selected { background: var(--panel-2); }
 .acc-name { font-weight: 600; }
+.accounts-page .offers-table td, .accounts-page .offers-table th { white-space: nowrap; }
+.acc-mail { font-size: 0.8rem; color: var(--text-dim); }
 .acc-mono { font-family: Consolas, "Courier New", monospace; }
 .acc-dim { color: var(--text-dim); }
 .acc-copy {

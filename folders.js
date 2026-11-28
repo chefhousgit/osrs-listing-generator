@@ -2,7 +2,8 @@
 // named "<RSN>" plus optional " - <tag>" suffixes: a type (hcim/hc, uim, im/iron, main) and/or "temp"
 // for a past temporary ban, e.g. "Zezima - hc - temp". Each subfolder has the screenshots
 // for the listing and one .txt file, any name ("email:password:key", e.g. an EternalFarms
-// accounts-export-*.txt; the first valid line is used). After a publish the folder is
+// accounts-export-*.txt; the first valid line is used; an "email:password" line under it is the
+// email's own login, shown on the Accounts page). After a publish the folder is
 // moved into LISTED_DIR (default ACCOUNTS_DIR\Listed) with a listing.json naming its Eldorado
 // offer; once that offer sells it moves on to SOLD_DIR (default: a Sold folder next to Listed)
 // with a sale.json, and back to Listed if the order is canceled. Nothing here logs file contents.
@@ -252,13 +253,28 @@ async function readListedOrSoldLogin(where, name) {
   return readLoginAt(await subfolder(where === 'sold' ? soldDir() : listedDir(), name));
 }
 
+// The email's own login, for accounts whose email password differs from the game password: an
+// optional "email:password" line right under the login line of a listed folder's .txt. (A line
+// that is itself a full login with a 2FA key is the next account of an export, not this.)
+async function readListedEmailLogin(name) {
+  const file = await findTxt(await subfolder(listedDir(), name));
+  if (!file) return null;
+  const lines = (await fs.readFile(file, 'utf8')).replace(/^\uFEFF/, '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const next = lines[lines.findIndex(parseLine) + 1];
+  const at = next ? next.indexOf(':') : -1;
+  if (lines.findIndex(parseLine) < 0 || at <= 0 || at === next.length - 1) return null;
+  const full = parseLine(next);
+  if (full && /^[A-Z2-7]{16,}$/i.test(full.key)) return null;
+  return { email: next.slice(0, at).trim(), password: next.slice(at + 1) };
+}
+
 // The Accounts page's hiscores snapshot of a listed folder (tracker.json; moves with the folder).
 const TRACKER_FILE = 'tracker.json';
 const readTracker = async (name) => readJson(path.join(await subfolder(listedDir(), name), TRACKER_FILE));
 const writeTracker = async (name, data) => writeJson(path.join(await subfolder(listedDir(), name), TRACKER_FILE), data);
 
 module.exports = {
-  readTracker, writeTracker,
+  readTracker, writeTracker, readListedEmailLogin,
   isConfigured, listFolders, listImages, readImage, readLogin, saveCard, moveToListed, parseFolderName, parseLine,
   listedDir, soldDir, listedFolders, soldFolders, moveListedToSold, moveSoldToListed, linkListedFolder, readListedOrSoldLogin
 };

@@ -68,6 +68,18 @@
     return td;
   }
 
+  // The email's own password (second line of the .txt). The email is shown too when it is a
+  // different address than the login.
+  function mailCell(a) {
+    const td = secretCell(a.mailPassword, true);
+    if (a.mailPassword && a.mailEmail && a.mailEmail.toLowerCase() !== (a.email || '').toLowerCase()) {
+      const mail = el('div', 'acc-mail');
+      mail.append(el('span', 'acc-mono', a.mailEmail), copyButton(() => a.mailEmail));
+      td.prepend(mail);
+    }
+    return td;
+  }
+
   function codeCell(a) {
     const td = el('td');
     if (!a.key) {
@@ -91,7 +103,7 @@
       tr.title = a.folder;
       const name = el('td', 'acc-name', a.rsn);
       tr.append(
-        name, secretCell(a.email, false), secretCell(a.password, true), secretCell(a.key, true), codeCell(a),
+        name, secretCell(a.email, false), secretCell(a.password, true), mailCell(a), secretCell(a.key, true), codeCell(a),
         el('td', null, num(s.totalLevel)), el('td', null, num(s.combatLevel)), el('td', null, num(s.totalXp)),
         el('td', 'acc-dim', ago(s.checkedAt))
       );
@@ -103,7 +115,7 @@
     }
     if (!shown.length) {
       const td = el('td', 'acc-dim', accounts.length ? 'No account matches the search.' : 'No listed accounts yet. Accounts show up here once you publish them.');
-      td.colSpan = 9;
+      td.colSpan = 10;
       body.appendChild(el('tr')).appendChild(td);
     }
     $('accCount').textContent = accounts.length ? `${accounts.length} listed account${accounts.length === 1 ? '' : 's'}` : '';

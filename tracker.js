@@ -70,12 +70,16 @@ async function listAccounts() {
   const listed = await folders.listedFolders();
   const rows = await Promise.all(listed.map(async (f) => {
     const login = await folders.readListedOrSoldLogin('listed', f.name).catch(() => null);
+    const mail = await folders.readListedEmailLogin(f.name).catch(() => null);
     return {
       folder: f.name,
       rsn: f.rsn,
       email: login ? login.email : null,
       password: login ? login.password : null,
       key: login ? login.key : null,
+      // The email's own login (second line of the .txt), when its password differs from the game's.
+      mailEmail: mail ? mail.email : null,
+      mailPassword: mail ? mail.password : null,
       latest: await folders.readTracker(f.name).catch(() => null)
     };
   }));

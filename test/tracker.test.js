@@ -55,17 +55,30 @@ test('parseHiscoreJson: totals, combat, unranked as null, only scored activities
 });
 
 test('listAccounts: login from the .txt, blanks without one, saved snapshot', async () => {
-  write(path.join(listed, 'Alpha - im', 'login.txt'), 'a@x.test:pa:ss:JBSWY3DPEHPK3PXP');
+  write(path.join(listed, 'Alpha - im', 'login.txt'), 'a@x.test:pa:ss:JBSWY3DPEHPK3PXP\r\n\r\nrecover@x.test:mail:pw\r\n');
   write(path.join(listed, 'Beta', 'bank.png'), '');
   const before = await tracker.listAccounts();
   assert.deepEqual(before, [
-    { folder: 'Alpha - im', rsn: 'Alpha', email: 'a@x.test', password: 'pa:ss', key: 'JBSWY3DPEHPK3PXP', latest: null },
-    { folder: 'Beta', rsn: 'Beta', email: null, password: null, key: null, latest: null }
+    { folder: 'Alpha - im', rsn: 'Alpha', email: 'a@x.test', password: 'pa:ss', key: 'JBSWY3DPEHPK3PXP', mailEmail: 'recover@x.test', mailPassword: 'mail:pw', latest: null },
+    { folder: 'Beta', rsn: 'Beta', email: null, password: null, key: null, mailEmail: null, mailPassword: null, latest: null }
   ]);
 
   const latest = await tracker.refresh('Alpha - im', answer(200, SAMPLE));
   assert.equal(latest.totalLevel, 598);
   assert.equal((await tracker.listAccounts())[0].latest.checkedAt, latest.checkedAt);
+});
+
+test('listAccounts: no email login without a second line, or when it is the next account', async () => {
+  write(path.join(listed, 'Gamma', 'export.txt'), 'g@x.test:pw:JBSWY3DPEHPK3PXP\nh@x.test:pw2:GEZDGNBVGY3TQOJQ\n');
+  write(path.join(listed, 'Delta', 'login.txt'), 'd@x.test:pw:JBSWY3DPEHPK3PXP');
+  const rows = await tracker.listAccounts();
+  for (const name of ['Gamma', 'Delta']) {
+    const row = rows.find((r) => r.folder === name);
+    assert.equal(row.mailEmail, null);
+    assert.equal(row.mailPassword, null);
+  }
+  fs.rmSync(path.join(listed, 'Gamma'), { recursive: true });
+  fs.rmSync(path.join(listed, 'Delta'), { recursive: true });
 });
 
 test('refresh: a failed lookup keeps the saved snapshot and says why', async () => {
