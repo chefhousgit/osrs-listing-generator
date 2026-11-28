@@ -23,7 +23,7 @@
   <main class="container offers-page accounts-page">
     <section class="offers-toolbar">
       <input type="search" id="accSearch" placeholder="Search name or email..." autocomplete="off" />
-      <button type="button" id="accRefreshAll" class="secondary-btn" title="Look every account up on the hiscores, one at a time">Refresh all</button>
+      <button type="button" id="accRefreshAll" class="secondary-btn acc-hiscores hidden" title="Look every account up on the hiscores, one at a time">Refresh all</button>
       <button type="button" id="accShow" class="secondary-btn">Show passwords</button>
       <span id="accCount" class="acc-count"></span>
     </section>
@@ -35,7 +35,7 @@
         <thead>
           <tr>
             <th>Name</th><th>Email</th><th>Password</th><th title="The email's own password: an email:password line under the login line in the folder's .txt">Email password</th><th>2FA secret</th><th>Current code</th>
-            <th>Total lvl</th><th>Combat</th><th>Total XP</th><th>Checked</th>
+            <th class="acc-hiscores hidden">Total lvl</th><th class="acc-hiscores hidden">Combat</th><th class="acc-hiscores hidden">Total XP</th><th class="acc-hiscores hidden">Checked</th>
           </tr>
         </thead>
         <tbody id="accRows"></tbody>

@@ -9,6 +9,9 @@
   let selected = null; // folder name of the account shown in the detail panel
   let showSecrets = false;
   let busy = false;
+  // Hiscores lookups (Refresh all, the stats columns, the skills panel) are switched off until
+  // lookups can go through proxies. Set to true to bring them back; the server side is still there.
+  const HISCORES = false;
 
   function el(tag, cls, text) {
     const e = document.createElement(tag);
@@ -99,23 +102,25 @@
     body.innerHTML = '';
     for (const a of shown) {
       const s = a.latest || {};
-      const tr = el('tr', 'acc-row' + (a.folder === selected ? ' selected' : ''));
+      const tr = el('tr', (HISCORES ? 'acc-row' : '') + (a.folder === selected ? ' selected' : ''));
       tr.title = a.folder;
       const name = el('td', 'acc-name', a.rsn);
-      tr.append(
-        name, secretCell(a.email, false), secretCell(a.password, true), mailCell(a), secretCell(a.key, true), codeCell(a),
-        el('td', null, num(s.totalLevel)), el('td', null, num(s.combatLevel)), el('td', null, num(s.totalXp)),
-        el('td', 'acc-dim', ago(s.checkedAt))
-      );
-      tr.addEventListener('click', () => {
-        selected = selected === a.folder ? null : a.folder;
-        render();
-      });
+      tr.append(name, secretCell(a.email, false), secretCell(a.password, true), mailCell(a), secretCell(a.key, true), codeCell(a));
+      if (HISCORES) {
+        tr.append(
+          el('td', null, num(s.totalLevel)), el('td', null, num(s.combatLevel)), el('td', null, num(s.totalXp)),
+          el('td', 'acc-dim', ago(s.checkedAt))
+        );
+        tr.addEventListener('click', () => {
+          selected = selected === a.folder ? null : a.folder;
+          render();
+        });
+      }
       body.appendChild(tr);
     }
     if (!shown.length) {
       const td = el('td', 'acc-dim', accounts.length ? 'No account matches the search.' : 'No listed accounts yet. Accounts show up here once you publish them.');
-      td.colSpan = 10;
+      td.colSpan = HISCORES ? 10 : 6;
       body.appendChild(el('tr')).appendChild(td);
     }
     $('accCount').textContent = accounts.length ? `${accounts.length} listed account${accounts.length === 1 ? '' : 's'}` : '';
@@ -235,6 +240,7 @@
     render();
   }
 
+  document.querySelectorAll('.acc-hiscores').forEach((e) => e.classList.toggle('hidden', !HISCORES));
   $('accSearch').addEventListener('input', render);
   $('accRefreshAll').addEventListener('click', refreshAll);
   $('accShow').addEventListener('click', () => {

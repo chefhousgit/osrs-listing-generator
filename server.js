@@ -964,6 +964,9 @@ orders.start(); // hourly Listed -> Sold folder sync while the app runs
 
 app.listen(PORT, () => {
   console.log(`OSRS Listing Generator running at http://localhost:${PORT}`);
+  // start.bat: open the page only now that the app answers (opening it first showed
+  // "Unable to connect" whenever the browser was quicker than the app).
+  if (process.env.OPEN_BROWSER) require('child_process').exec(`start "" http://localhost:${PORT}`);
   if (!PROXY_URL || !PROXY_SECRET) {
     console.log('WARNING: PROXY_URL or PROXY_SECRET not set. Copy .env.example to .env and fill it in.');
   }
