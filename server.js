@@ -10,6 +10,8 @@ const orders = require('./orders');
 const market = require('./market');
 const stats = require('./stats');
 const settings = require('./settings');
+const tracker = require('./tracker');
+const { computeCombatLevel } = tracker;
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -305,21 +307,6 @@ const HISCORE_ENDPOINTS = [
   { type: 'hardcore', url: 'https://secure.runescape.com/m=hiscore_oldschool_hardcore_ironman/index_lite.ws' },
   { type: 'ultimate', url: 'https://secure.runescape.com/m=hiscore_oldschool_ultimate/index_lite.ws' }
 ];
-
-function computeCombatLevel(levelByName) {
-  const atk = levelByName.Attack || 1;
-  const str = levelByName.Strength || 1;
-  const def = levelByName.Defence || 1;
-  const hp = levelByName.Hitpoints || 10;
-  const pray = levelByName.Prayer || 1;
-  const ranged = levelByName.Ranged || 1;
-  const magic = levelByName.Magic || 1;
-  const base = 0.25 * (def + hp + Math.floor(pray / 2));
-  const melee = 0.325 * (atk + str);
-  const range = 0.325 * (Math.floor(ranged / 2) + ranged);
-  const mage = 0.325 * (Math.floor(magic / 2) + magic);
-  return Math.floor(base + Math.max(melee, range, mage));
-}
 
 function parseHiscoreCsv(text) {
   const lines = text.trim().split(/\r?\n/);
@@ -781,6 +768,19 @@ const settingsRoute = (handler) => [localOnly, express.json(), async (req, res) 
     res.status(err.status || 500).json({ error: err.message });
   }
 }];
+
+// ---------- Accounts (public/accounts.html): listed accounts, their logins and hiscores ----------
+// Logins leave only to this PC's own browser: loopback (settingsRoute) plus a local Host header,
+// so another site can't reach them by pointing its own name at 127.0.0.1.
+const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
+function localHost(req, res, next) {
+  const host = String(req.headers.host || '').replace(/:\d+$/, '').toLowerCase();
+  if (!LOCAL_HOSTS.includes(host)) return res.status(403).json({ error: 'Accounts can only be opened on the PC running the app (use http://localhost).' });
+  res.set('Cache-Control', 'no-store');
+  next();
+}
+app.get('/tracker/accounts', localHost, settingsRoute(async () => ({ accounts: await tracker.listAccounts() })));
+app.post('/tracker/accounts/:folder/refresh', localHost, settingsRoute(async (req) => ({ latest: await tracker.refresh(req.params.folder) })));
 
 app.get('/settings', settingsRoute(() => settings.current()));
 app.post('/settings', settingsRoute(async (req) => {

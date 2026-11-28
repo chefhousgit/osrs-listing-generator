@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Accounts · OSRS Listing Generator</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <h1>OSRS Listing Generator</h1>
+    <nav class="topnav">
+      <a href="/">Listing generator</a>
+      <a href="/offers.html">Offers</a>
+      <a href="/orders.html">Orders</a>
+      <a href="/accounts.html" class="active">Accounts</a>
+      <a href="/stats.html">Stats</a>
+      <a href="/reviews.html">Reviews</a>
+      <a href="/settings.html">Settings</a>
+    </nav>
+  </header>
+
+  <main class="container offers-page accounts-page">
+    <section class="offers-toolbar">
+      <input type="search" id="accSearch" placeholder="Search name or email..." autocomplete="off" />
+      <button type="button" id="accRefreshAll" class="secondary-btn" title="Look every account up on the hiscores, one at a time">Refresh all</button>
+      <button type="button" id="accShow" class="secondary-btn">Show passwords</button>
+      <span id="accCount" class="acc-count"></span>
+    </section>
+
+    <section id="accStatus" class="status-box hidden"></section>
+
+    <div class="offers-table-wrap">
+      <table class="offers-table" id="accTable">
+        <thead>
+          <tr>
+            <th>Name</th><th>Email</th><th>Password</th><th>2FA secret</th><th>Current code</th>
+            <th>Total lvl</th><th>Combat</th><th>Total XP</th><th>Checked</th>
+          </tr>
+        </thead>
+        <tbody id="accRows"></tbody>
+      </table>
+    </div>
+
+    <section id="accDetail" class="stats-panel acc-detail hidden"></section>
+  </main>
+
+  <script src="totp.js"></script>
+  <script src="accounts.js"></script>
+</body>
+</html>

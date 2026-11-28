@@ -2219,3 +2219,42 @@ html, body {
   gap: 8px;
   margin-top: 14px;
 }
+
+/* ---------- Accounts page ---------- */
+.acc-count { color: var(--text-dim); font-size: 0.85rem; }
+.acc-row { cursor: pointer; }
+.acc-row:hover, .acc-row.selected { background: var(--panel-2); }
+.acc-name { font-weight: 600; }
+.acc-mono { font-family: Consolas, "Courier New", monospace; }
+.acc-dim { color: var(--text-dim); }
+.acc-copy {
+  margin-left: 6px;
+  padding: 1px 8px;
+  font-size: 0.75rem;
+  color: var(--text);
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.acc-copy:hover { border-color: var(--gold-dim); }
+.acc-left { margin-left: 6px; color: var(--text-dim); font-size: 0.75rem; }
+.acc-detail { margin-top: 14px; padding: 14px; }
+.acc-detail h3 { margin: 0; }
+.acc-detail-sub { color: var(--text-dim); font-size: 0.85rem; margin: 2px 0 12px; }
+.acc-skills {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+}
+.acc-skill {
+  padding: 8px 10px;
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.acc-skill-name { color: var(--text-dim); font-size: 0.85rem; }
+.acc-skill-level { font-size: 1.15rem; font-weight: 700; }
+.acc-skill-sub { color: var(--text-dim); font-size: 0.78rem; }
+.acc-detail details { margin-top: 12px; }
+.acc-detail summary { cursor: pointer; color: var(--text-dim); }

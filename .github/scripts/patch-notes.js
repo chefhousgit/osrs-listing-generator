@@ -6,6 +6,7 @@
 //   - Listing card no longer shows a price
 //   - Fewer Eldorado requests overnight
 //
+// A bullet that is only "@everyone" pings the server instead of being listed.
 // The section ends at the first blank line or trailer (e.g. Co-Authored-By). Commits without it
 // (internal fixes, docs) are skipped; if no commit in the push has notes, nothing is posted.
 // The webhook URL comes from the DISCORD_WEBHOOK_PATCH_NOTES repository secret.
@@ -65,7 +66,10 @@ function notesFrom(message) {
   return notes;
 }
 
-const notes = commits.flatMap((c) => notesFrom(c.message || ''));
+// A note that is just "@everyone" isn't listed: it makes the post ping the whole server.
+const allNotes = commits.flatMap((c) => notesFrom(c.message || ''));
+const pingEveryone = allNotes.some((n) => n.toLowerCase() === '@everyone');
+const notes = allNotes.filter((n) => n.toLowerCase() !== '@everyone');
 if (!notes.length) {
   console.log(`No patch notes in ${commits.length} commit(s); nothing to post.`);
   process.exit(0);
@@ -79,6 +83,7 @@ fetch(webhook, {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify({
+    ...(pingEveryone ? { content: '@everyone', allowed_mentions: { parse: ['everyone'] } } : {}),
     embeds: [{
       title: `📝 Patch notes · ${date}`,
       description,

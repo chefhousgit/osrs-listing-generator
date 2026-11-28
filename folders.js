@@ -252,7 +252,13 @@ async function readListedOrSoldLogin(where, name) {
   return readLoginAt(await subfolder(where === 'sold' ? soldDir() : listedDir(), name));
 }
 
+// The Accounts page's hiscores snapshot of a listed folder (tracker.json; moves with the folder).
+const TRACKER_FILE = 'tracker.json';
+const readTracker = async (name) => readJson(path.join(await subfolder(listedDir(), name), TRACKER_FILE));
+const writeTracker = async (name, data) => writeJson(path.join(await subfolder(listedDir(), name), TRACKER_FILE), data);
+
 module.exports = {
+  readTracker, writeTracker,
   isConfigured, listFolders, listImages, readImage, readLogin, saveCard, moveToListed, parseFolderName, parseLine,
   listedDir, soldDir, listedFolders, soldFolders, moveListedToSold, moveSoldToListed, linkListedFolder, readListedOrSoldLogin
 };
