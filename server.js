@@ -262,6 +262,16 @@ Upon purchase you will receive:
 🔑 The password (for the Jagex account and email)
 🔐 A secret key (used to generate Authenticator codes, for Jagex)
 
+${LISTING_TERMS}`,
+  // Jagex account without an authenticator: login codes go to the email.
+  email2fa: `
+
+Upon purchase you will receive:
+
+📧 The email (for the Jagex account)
+🔑 The password (for the Jagex account and email)
+📩 2FA by email: login codes are sent to the account's email, no authenticator needed
+
 ${LISTING_TERMS}`
 };
 
@@ -432,7 +442,8 @@ app.post('/generate', upload.array('images', 20), async (req, res) => {
     const rawAccountType = String(req.body.accountType || 'auto').toLowerCase();
     let accountType = ACCOUNT_TYPES[rawAccountType] ? rawAccountType : null;
 
-    const loginMethod = String(req.body.loginMethod || 'legacy').toLowerCase() === 'jagex' ? 'jagex' : 'legacy';
+    const rawLoginMethod = String(req.body.loginMethod || 'legacy').toLowerCase();
+    const loginMethod = Object.hasOwn(LISTING_FOOTERS, rawLoginMethod) ? rawLoginMethod : 'legacy';
     const cleanAccount = String(req.body.cleanAccount || 'true') !== 'false';
 
     let hiddenSkills = [];
@@ -927,6 +938,7 @@ app.post('/eldorado/publish', publishUpload, async (req, res) => {
           offerId: result.offerId,
           title: payload.title,
           price: Number(payload.price),
+          loginMethod: ['jagex', 'email2fa', 'legacy'].includes(payload.loginMethod) ? payload.loginMethod : undefined, // for the Orders page handover
           listedAt: new Date().toISOString()
         });
       } catch (err) {

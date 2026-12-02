@@ -35,7 +35,7 @@
   };
   // Lister account type -> Eldorado osrs-account-type value.
   const TYPE_MAP = { main: 'regular', ironman: 'ironman', hcim: 'hcim', uim: 'uim' };
-  const LOGIN_MAP = { jagex: 'jagex-launcher', legacy: 'legacy-email-login' };
+  const LOGIN_MAP = { jagex: 'jagex-launcher', email2fa: 'jagex-launcher', legacy: 'legacy-email-login' };
 
   let config = null;
   let ctx = null;       // listing snapshot taken when the dialog opens
@@ -464,7 +464,8 @@
       numeric: Object.fromEntries(Object.entries(numInputs).map(([id, input]) => [id, input.value.trim()])),
       hasOriginalEmail: originalEmailInput.checked,
       delivery: { accountLogin, accountPassword, emailLogin, emailPassword, emailProviderUrl, additionalInfo: additionalInput.value },
-      folder: ctx && ctx.folder ? ctx.folder : null
+      folder: ctx && ctx.folder ? ctx.folder : null,
+      loginMethod: ctx ? ctx.loginMethod : null // saved in listing.json for the Orders page handover
     };
 
     submitBtn.disabled = true;
@@ -515,7 +516,7 @@
     const [loginInput, passwordInput] = secretInputs;
     loginInput.value = acc.email;
     passwordInput.value = acc.password;
-    if (acc.key) {
+    if (acc.key && ctx.loginMethod !== 'email2fa') { // email 2FA: the key isn't used, leave it out
       additionalInput.value = window.withSecretKey(additionalInput.value, acc.key);
       if (window.setHandoverKey) window.setHandoverKey(acc.key);
       keyFilled = true;

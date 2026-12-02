@@ -142,11 +142,12 @@
   async function copyHandover(o, btn) {
     try {
       const h = await call('GET', `/orders/${encodeURIComponent(o.id)}/handover`);
-      await navigator.clipboard.writeText(window.buildHandover(h.rsn, h.key));
+      await navigator.clipboard.writeText(window.buildHandover(h.rsn, h.key, h.loginMethod));
       btn.textContent = 'Copied!';
       btn.classList.add('copied');
       setTimeout(() => { btn.textContent = 'Copy handover'; btn.classList.remove('copied'); }, 1500);
-      status(h.key ? 'ok' : 'error', h.key
+      const keyOk = h.key || h.loginMethod === 'email2fa'; // email 2FA: no key needed
+      status(keyOk ? 'ok' : 'error', keyOk
         ? `Handover message for ${h.rsn} copied. Paste it in the buyer's chat on Eldorado.`
         : `Copied for ${h.rsn}, but its folder has no 2FA key in the .txt: add it before sending.`);
     } catch (err) {

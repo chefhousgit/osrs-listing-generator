@@ -419,7 +419,7 @@
 
     const prefs = loadPrefs();
     titleInput.value = cleanTitle(title);
-    const autoTags = [loginMethod === 'jagex' ? 'JL' : 'Legacy', 'Clean'];
+    const autoTags = [loginMethod === 'legacy' ? 'Legacy' : 'JL', 'Clean'];
     tagsInput.value = autoTags.concat(prefs.extraTags || []).join('\n');
     dateInput.value = '';
     priceInput.value = price || '';

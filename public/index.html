@@ -115,6 +115,7 @@
         <span class="option-label">Login method</span>
         <div class="pill-group" id="loginMethodGroup" role="radiogroup" aria-label="Login method">
           <button type="button" class="pill active" data-value="jagex" aria-pressed="true" title="Footer says: email + password + authenticator key">Jagex Launcher</button>
+          <button type="button" class="pill" data-value="email2fa" aria-pressed="false" title="Jagex account with 2FA codes sent by email: no secret key in the footer or the handover message">Jagex, email 2FA</button>
           <button type="button" class="pill" data-value="legacy" aria-pressed="false" title="Footer says: login email + legacy password">Legacy email</button>
         </div>
       </div>
@@ -123,7 +124,7 @@
     <details class="handover-panel">
       <summary>
         <strong>Buyer handover message</strong>
-        <span class="audit-hint">Copy and send after the sale. RSN fills in from the account name above; paste the 2FA key yourself.</span>
+        <span class="audit-hint">Copy and send after the sale. RSN fills in from the account name above; paste the 2FA key yourself (none with email 2FA).</span>
       </summary>
       <textarea id="handoverText" spellcheck="false" rows="11"></textarea>
       <div class="handover-actions">

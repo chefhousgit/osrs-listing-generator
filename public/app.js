@@ -232,7 +232,11 @@ function wirePillGroup(groupEl, onChange) {
   });
 }
 wirePillGroup(document.getElementById('accountTypeGroup'), (v) => { accountType = v; });
-wirePillGroup(document.getElementById('loginMethodGroup'), (v) => { loginMethod = v; });
+wirePillGroup(document.getElementById('loginMethodGroup'), (v) => {
+  loginMethod = v;
+  try { localStorage.setItem('loginMethod', v); } catch (e) { /* storage blocked: default next time */ }
+  if (!handoverEdited) fillHandover(); // email 2FA has its own message (no secret key)
+});
 wirePillGroup(document.getElementById('banHistoryGroup'), (v) => { banHistory = v; });
 
 function getHiddenSkills() {
@@ -794,7 +798,6 @@ document.querySelectorAll('.copy-btn').forEach((btn) => {
 // ---------- Buyer handover message ----------
 // Sent to the buyer after the sale. RSN follows the account name box until the
 // user edits the message by hand; Reset template restores it.
-const HANDOVER_TEMPLATE = window.HANDOVER_TEMPLATE; // public/handover.js
 
 const handoverText = document.getElementById('handoverText');
 const handoverCopy = document.getElementById('handoverCopy');
@@ -802,9 +805,14 @@ const handoverReset = document.getElementById('handoverReset');
 let handoverEdited = false;
 
 function fillHandover() {
-  handoverText.value = HANDOVER_TEMPLATE.replace('{rsn}', usernameInput.value.trim());
+  handoverText.value = window.handoverTemplate(loginMethod).replace('{rsn}', usernameInput.value.trim()); // public/handover.js
 }
 fillHandover();
+// The login method picked last time (most accounts in a batch share it).
+try {
+  const savedLogin = localStorage.getItem('loginMethod');
+  if (savedLogin && savedLogin !== loginMethod) setPill('loginMethodGroup', savedLogin);
+} catch (e) { /* storage blocked: keep the default */ }
 usernameInput.addEventListener('input', () => { if (!handoverEdited) fillHandover(); });
 handoverText.addEventListener('input', () => { handoverEdited = true; });
 handoverReset.addEventListener('click', () => { handoverEdited = false; fillHandover(); });
@@ -1156,6 +1164,7 @@ window.folderPublished = function () {
 
 // Called by the Eldorado panel when an account is picked from the accounts file.
 window.setHandoverKey = function (key) {
+  if (loginMethod === 'email2fa') return;
   handoverText.value = window.withSecretKey(handoverText.value, key);
 };
 

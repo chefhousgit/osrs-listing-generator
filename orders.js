@@ -124,10 +124,12 @@ async function backup(listed, sold) {
 async function ordersWithFolders() {
   const [orders, listed, sold] = await Promise.all([eldorado.listOrders(), folders.listedFolders(), folders.soldFolders()]);
   const byOffer = new Map();
-  listed.forEach((f) => { if (f.listing && f.listing.offerId) byOffer.set(f.listing.offerId, { name: f.name, rsn: f.rsn, where: 'listed' }); });
+  // loginMethod: as picked when it was listed (listing.json), for the handover message.
+  const loginOf = (f) => (f.listing && f.listing.loginMethod) || null;
+  listed.forEach((f) => { if (f.listing && f.listing.offerId) byOffer.set(f.listing.offerId, { name: f.name, rsn: f.rsn, where: 'listed', loginMethod: loginOf(f) }); });
   sold.forEach((f) => {
     const offerId = (f.sale && f.sale.offerId) || (f.listing && f.listing.offerId);
-    if (offerId) byOffer.set(offerId, { name: f.name, rsn: f.rsn, where: 'sold' });
+    if (offerId) byOffer.set(offerId, { name: f.name, rsn: f.rsn, where: 'sold', loginMethod: loginOf(f) });
   });
   return {
     orders: orders.map((o) => ({ ...o, folder: byOffer.get(o.offerId) || null })),
@@ -136,14 +138,14 @@ async function ordersWithFolders() {
   };
 }
 
-// RSN + 2FA key for the buyer handover message of one order.
+// RSN + 2FA key (and the login method it was listed with) for the buyer handover message of one order.
 async function handover(orderId) {
   const { orders } = await ordersWithFolders();
   const order = orders.find((o) => o.id === orderId);
   if (!order) throw Object.assign(new Error('Order not found.'), { status: 404 });
   if (!order.folder) throw Object.assign(new Error('This order has no account folder linked.'), { status: 404 });
   const login = await folders.readListedOrSoldLogin(order.folder.where, order.folder.name);
-  return { rsn: order.folder.rsn, key: login ? login.key : '' };
+  return { rsn: order.folder.rsn, key: login ? login.key : '', loginMethod: order.folder.loginMethod };
 }
 
 // Link a listed folder to the offer of an order, then sync (so a sold one moves right away).
